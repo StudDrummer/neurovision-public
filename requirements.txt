@@ -1,0 +1,52 @@
+# Core scientific stack
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+statsmodels>=0.14
+
+# Survival analysis
+lifelines>=0.29
+
+# Gradient-boosted trees (clinical baseline)
+xgboost>=2.0
+
+# Deep learning
+torch>=2.2
+# torchvision is used only by models/mobilenet_retina.py, an alternative
+# MobileNetV3-Small architecture compared against the custom SmallRetinaCNN
+# (models/retina_cnn.py). The old blanket claim that download.pytorch.org
+# is unreachable from this environment turned out to be wrong for the
+# actual per-model weight URL (https://download.pytorch.org/models/...),
+# which is reachable — confirmed directly before adding this dependency.
+torchvision>=0.17
+
+# Image processing (classical retinal feature extraction)
+scikit-image>=0.22
+Pillow>=10.0
+openpyxl>=3.1
+
+# DICOM I/O (data/adni_mri_reader.py — real ADNI MPRAGE volumes; the real
+# download is DICOM, not NIfTI, so this replaces an earlier nibabel-based
+# reader that was never actually tested against real files)
+pydicom>=3.0
+
+# Heidelberg Spectralis .vol reader (data/ms_oct_reader.py — real He et al.
+# 2019 MS-OCT dataset). construct-typing MUST be pinned to 0.7.0: eyepy
+# 0.20.0's e2e_format.py uses a construct-typed dataclass API (csfield with
+# a None-buildable default) that construct-typing>=0.8.0 removed/renamed,
+# so `import eyepy` hard-crashes on 0.8.x despite eyepy's own unpinned
+# ">=0.7.0" requirement — confirmed directly (pip installing eyepy pulled
+# construct-typing 0.8.1 and `import eyepy` raised DataclassFieldError;
+# pinning to 0.7.0 fixed it).
+eyepy>=0.20
+construct-typing==0.7.0
+
+# Downloading the gated RETFound OCT checkpoint from Hugging Face
+# (pipeline/download_retfound_checkpoint.py) via its authenticated REST API.
+requests>=2.31
+
+# Testing
+pytest>=8.0
+pytest-cov>=5.0
+pytest-timeout>=2.3

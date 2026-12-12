@@ -1,0 +1,28 @@
+# Real data must never be committed (PHI / data-use-agreement risk)
+data/raw/**
+data/processed/**
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Model artifacts (large binary files - use releases or external storage instead)
+*.pt
+*.pth
+*.ckpt
+neurovision_data/
+.claude/
+*.deb

@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # CPU-only torch: the default Linux wheel pulls about 3 GB of CUDA
+          # libraries, which exceeds the runner's disk quota. Tests need no GPU.
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          pip install -e .
+
+      # Coverage is measured on library code only (data/, models/, stats/,
+      # explainability/, evaluation/) - pipeline/* CLI entry-point scripts
+      # are excluded via [tool.coverage.run] omit in pyproject.toml, since
+      # they're verified by actually running them end-to-end (extensively,
+      # throughout this project's development), not by unit tests.
+      # Threshold set to 85%: honest current coverage is ~93%, this leaves
+      # headroom for new code without being so loose it's meaningless.
+      - name: Run test suite with coverage gate
+        run: pytest tests/ -v --cov=src/neurovision --cov-report=term-missing --cov-fail-under=85

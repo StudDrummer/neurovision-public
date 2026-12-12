@@ -1,0 +1,307 @@
+<title>GCIPL Normative Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an instrument panel. Inputs left, the normative printout right; stacks on phones. */
+:root {
+  --bg: #f3f5f6; --panel: #ffffff; --ink: #172026; --muted: #56646d; --line: #d5dde1;
+  --accent: #0f6b74; --accent-ink: #ffffff;
+  --band-red: #d8453b; --band-yellow: #e9b632; --band-green: #3f9d5c; --band-white: #eef2f3;
+  --warn-bg: #fff4dc; --warn-ink: #6b4a00; --flag-bg: #fde7e4; --flag-ink: #8a1f17; --ok-bg: #e5f3ea; --ok-ink: #1d5a33;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11171a; --panel: #192226; --ink: #e4ebee; --muted: #9aa9b0; --line: #2d3a40;
+  --accent: #4fb7c0; --accent-ink: #0b1517;
+  --band-white: #2a3539; --warn-bg: #3a2e12; --warn-ink: #f2d08a; --flag-bg: #43201c; --flag-ink: #ffb4aa; --ok-bg: #173323; --ok-ink: #9fdcb3;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11171a; --panel: #192226; --ink: #e4ebee; --muted: #9aa9b0; --line: #2d3a40;
+  --accent: #4fb7c0; --accent-ink: #0b1517;
+  --band-white: #2a3539; --warn-bg: #3a2e12; --warn-ink: #f2d08a; --flag-bg: #43201c; --flag-ink: #ffb4aa; --ok-bg: #173323; --ok-ink: #9fdcb3;
+  color-scheme: dark }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+.wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 22px; }
+header h1 { font-size: 1.75rem; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 68ch; }
+.banner { font-size: 0.9rem; background: var(--warn-bg); color: var(--warn-ink); padding: 10px 14px; border-radius: 6px; }
+.grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.field { display: grid; gap: 4px; }
+label { font-weight: 700; font-size: 0.95rem; }
+input[type="number"], select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+textarea { font-family: var(--font-num); font-size: 0.85rem; min-height: 130px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 0.9rem; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.hint { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.readout { display: flex; flex-wrap: wrap; gap: 28px; align-items: baseline; }
+.big { font-family: var(--font-num); font-size: 2.6rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.big small { font-size: 1rem; color: var(--muted); font-weight: 400; }
+.status { display: inline-block; font-weight: 700; padding: 6px 12px; border-radius: 999px; font-size: 0.95rem; }
+.status.flag { background: var(--flag-bg); color: var(--flag-ink); }
+.status.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.status.na { background: var(--warn-bg); color: var(--warn-ink); }
+.gauge { position: relative; padding-top: 26px; }
+.bands { display: flex; height: 22px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.bands span { display: block; height: 100%; }
+.marker { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-num); font-size: 0.8rem; font-weight: 600; text-align: center; transition: left 0.25s ease; }
+.marker::after { content: ""; display: block; width: 2px; height: 30px; background: var(--ink); margin: 2px auto 0; }
+.ticks { display: flex; justify-content: space-between; font-family: var(--font-num); font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; border: 1px solid var(--line); }
+.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; font-size: 0.92rem; line-height: 1.4; }
+.check input { margin-top: 3px; flex: none; }
+.notes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.notes li { padding: 10px 12px; border-radius: 6px; font-size: 0.92rem; background: var(--bg); }
+.notes li.warn { background: var(--warn-bg); color: var(--warn-ink); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+td.n { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; }
+.fine { font-size: 0.82rem; color: var(--muted); max-width: 80ch; }
+@media (prefers-reduced-motion: reduce) { .marker { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>GCIPL Normative Calculator</h1>
+    <p>Score a macular ganglion cell–inner plexiform layer (GCIPL) thickness against healthy controls of the same age and sex, using a reference built on the same OCT device and software as the scan.</p>
+  </header>
+  <div class="banner" role="note">Research prototype from the NeuroVision project. It is not a diagnostic device and must not be used for patient care.</div>
+
+  <div class="grid">
+    <section class="panel" aria-label="Inputs">
+      <fieldset>
+        <span class="label">Reference norms</span>
+        <div class="seg" id="refSeg" role="group" aria-label="Reference norms"></div>
+        <p class="hint" id="refDesc"></p>
+      </fieldset>
+
+      <fieldset id="localBox" hidden>
+        <label for="localData">Your site's healthy controls</label>
+        <textarea id="localData" spellcheck="false" aria-describedby="localHelp"></textarea>
+        <p class="hint" id="localHelp">One control per line: age, sex (F or M), GCIPL in µm. The scan settings must match the person you are scoring.</p>
+      </fieldset>
+
+      <fieldset>
+        <span class="label">Person</span>
+        <div class="row2">
+          <div class="field"><label for="age">Age, years</label><input id="age" type="number" min="10" max="100" step="1" value="45"></div>
+          <div class="field"><label for="sex">Sex</label><select id="sex"><option value="F">Female</option><option value="M">Male</option></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="gcipl">GCIPL right eye, µm</label><input id="gcipl" type="number" min="20" max="140" step="0.1" value="62.0"></div>
+          <div class="field"><label for="gciplL">GCIPL left eye, µm</label><input id="gciplL" type="number" min="20" max="140" step="0.1" value="67.0"></div>
+        </div>
+        <p class="hint">Leave one eye empty if only one was scanned. The z-score uses the mean of the eyes entered, as the norms were built.</p>
+        <div class="field"><label for="device">Scan was acquired and segmented on</label>
+          <select id="device">
+            <option value="spectralis">Heidelberg Spectralis, device segmentation</option>
+            <option value="cirrus">Zeiss Cirrus, device segmentation</option>
+            <option value="iowa">Iowa Reference Algorithms</option>
+            <option value="other">Another device or software version</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset aria-describedby="qcHelp">
+        <span class="label">Scan checks</span>
+        <label class="check"><input type="checkbox" id="qcQuality" checked> Both scans pass OSCAR-IB quality criteria: adequate signal, centred on the fovea, no segmentation errors or artefacts</label>
+        <label class="check"><input type="checkbox" id="qcEye" checked> No glaucoma, other optic neuropathy, or macular disease in either eye</label>
+        <label class="check"><input type="checkbox" id="qcRecent" checked> No optic neuritis in the last 6 months</label>
+        <p class="hint" id="qcHelp">Untick anything that does not hold. Published OCT studies exclude such scans because each one changes GCIPL on its own.</p>
+      </fieldset>
+      <p class="hint">Example values are filled in. Replace them with your own.</p>
+    </section>
+
+    <section class="panel" aria-live="polite" aria-label="Result">
+      <span class="label">Normative printout</span>
+      <div class="readout">
+        <div><div class="big" id="zOut">–</div><span class="hint">z-score</span></div>
+        <div><div class="big" id="pOut">–</div><span class="hint">percentile of controls</span></div>
+        <div><div class="big" id="predOut">–</div><span class="hint">expected for age and sex</span></div>
+        <div><div class="big" id="iedOut">–</div><span class="hint">inter-eye difference</span></div>
+      </div>
+      <div><span class="status" id="status">–</span></div>
+
+      <div class="gauge" aria-hidden="true">
+        <div class="marker" id="marker" style="left:50%">z</div>
+        <div class="bands">
+          <span style="width:20.9%;background:var(--band-red)"></span>
+          <span style="width:8.5%;background:var(--band-yellow)"></span>
+          <span style="width:41.1%;background:var(--band-green)"></span>
+          <span style="width:29.5%;background:var(--band-white)"></span>
+        </div>
+        <div class="ticks"><span>−4</span><span>−2</span><span>0</span><span>+2</span><span>+4</span></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--band-red)"></i>below 1st percentile</span>
+        <span><i style="background:var(--band-yellow)"></i>1st to 5th</span>
+        <span><i style="background:var(--band-green)"></i>5th to 95th</span>
+        <span><i style="background:var(--band-white)"></i>above 95th</span>
+      </div>
+
+      <div>
+        <span class="label">What this result can and cannot tell you</span>
+        <ul class="notes" id="notes"></ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Evidence">
+    <span class="label">Evidence behind the calculator</span>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Finding</th><th>Number</th><th>What it means for this tool</th></tr></thead>
+        <tbody>
+          <tr><td>Control GCIPL offset between MS cohorts on different setups</td><td class="n">6.2 µm</td><td>A reference from another device misplaces the cut-off.</td></tr>
+          <tr><td>Offset between two segmentations of the same cohort (different releases, not paired scans)</td><td class="n">13.1 µm</td><td>A software update counts as a new device.</td></tr>
+          <tr><td>He 2019 specificity, foreign norms vs its own controls</td><td class="n">0.64 → 0.93</td><td>Local controls repair the offset.</td></tr>
+          <tr><td>Worst-case specificity (5th percentile) with 10 / 50 local controls</td><td class="n">0.76 / 0.90</td><td>Plan for at least 50 local controls.</td></tr>
+          <tr><td>Share of patients flagged at z &lt; −1.645</td><td class="n">23–43%</td><td>A normal score does not rule out disease.</td></tr>
+          <tr><td>Disease duration, flagged vs missed MS patients</td><td class="n">10.8 vs 3.0 y</td><td>The score tracks accumulated damage, not diagnosis.</td></tr>
+          <tr><td>MS sensitivity, z-score alone vs z-score or inter-eye difference ≥ 4 µm (specificity 96% both; retrospective, one dataset)</td><td class="n">27% → 42%</td><td>Enter both eyes: the inter-eye check finds patients the z-score misses.</td></tr>
+          <tr><td>Same, early MS (2 years or less)</td><td class="n">11% → 27%</td><td>Most of the gain is in the people the z-score misses most.</td></tr>
+          <tr><td>Inter-eye difference ≥ 4 µm, schizophrenia vs controls</td><td class="n">2–5% vs 0–1%</td><td>Asymmetry points to the optic nerve, not to a psychiatric illness.</td></tr>
+          <tr><td>Spectralis-to-Cirrus conversion (Kenney 2022) applied to the Krämer norm, vs Boudriot 2022 Cirrus controls, woman aged 40</td><td class="n">59 vs 84 µm</td><td>We could not confirm that the Krämer value is the quantity the conversion was fitted on, so the calculator uses device-matched norms instead of converting.</td></tr>
+          <tr><td>GCIPL change per year, MS vs controls, eyes without optic neuritis</td><td class="n">−0.18 vs −0.22 µm</td><td>In this dataset and endpoint, 3 years of repeated scans did not separate them, so there is no trend chart.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">Built-in norms are control-only linear models (GCIPL ~ age + sex) fitted to open data: Krämer et al. 2024 (98 controls, ages 20–69), Boudriot et al. 2022 (72 controls, ages 19–64) and Boudriot et al. 2024 (128 controls, ages 18–64). The flag uses z &lt; −1.645, which gives 95% specificity when the reference matches the scan. Your site's norms use GCIPL ~ age, as in the project's local-sample analysis. Nothing you type leaves this page.</p>
+    <p class="fine">Version 1.4, 28 October 2026. Norms: FINDINGS_LOG §17 (F). Inter-eye rule: §18 and its bootstrap addendum; all performance numbers are retrospective estimates from open datasets, not prospective validation. Decision logic: flag if z &lt; −1.645, or if both eyes are entered and their difference is 4 µm or more. Scan checks: OSCAR-IB (Tewarie et al., PLoS One 2012). Changes to the norms or rules get a new version number.</p>
+  </section>
+</div>
+
+<script>
+const REFS = {
+  kramer: { name: "Krämer 2024", device: "spectralis", desc: "Heidelberg Spectralis, device segmentation with manual correction, 6 mm ETDRS grid. 98 controls, ages 20–69.", a: 76.576, age: -0.1064, female: -1.541, sd: 5.285, min: 20, max: 69 },
+  b22:    { name: "Boudriot 2022", device: "cirrus", desc: "Zeiss Cirrus 5000, device GCIPL over the elliptical annulus. 72 controls, ages 19–64.", a: 85.930, age: -0.0127, female: -1.577, sd: 4.742, min: 19, max: 64 },
+  b24:    { name: "Boudriot 2024", device: "iowa", desc: "Iowa Reference Algorithms 3.8.0, GCL + IPL over the ETDRS grid. 128 controls, ages 18–64.", a: 72.034, age: 0.0099, female: -1.577, sd: 4.252, min: 18, max: 64 },
+  local:  { name: "My site", device: null, desc: "Norms fitted to the controls you paste below." }
+};
+const EXAMPLE_LOCAL = "38,F,64.1\n52,M,60.2\n29,F,66.8\n45,F,62.9\n61,M,58.7\n33,M,65.5\n47,F,61.4\n55,F,59.9\n41,M,63.3\n36,F,65.0\n58,M,59.1\n27,M,67.2";
+let current = "kramer";
+const $ = id => document.getElementById(id);
+
+function normCdf(z) { // Abramowitz-Stegun 7.1.26
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+  return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+}
+
+function fitLocal(text) {
+  const rows = [], bad = [];
+  text.split(/\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const p = line.split(/[,;\t ]+/).filter(Boolean);
+    const age = parseFloat(p[0]), sex = (p[1] || "").toUpperCase()[0], g = parseFloat(p[2]);
+    if (p.length < 3 || !isFinite(age) || !isFinite(g) || !"FM".includes(sex || "?")) bad.push(i + 1); else rows.push({ age, g });
+  });
+  if (rows.length < 3) return { error: "Add at least 3 controls (age, sex, GCIPL) to fit local norms.", bad };
+  const n = rows.length, ma = rows.reduce((s, r) => s + r.age, 0) / n, mg = rows.reduce((s, r) => s + r.g, 0) / n;
+  const sxx = rows.reduce((s, r) => s + (r.age - ma) ** 2, 0);
+  const slope = sxx > 0 ? rows.reduce((s, r) => s + (r.age - ma) * (r.g - mg), 0) / sxx : 0;
+  const a = mg - slope * ma;
+  const ssr = rows.reduce((s, r) => s + (r.g - a - slope * r.age) ** 2, 0);
+  return { a, age: slope, female: 0, sd: Math.sqrt(ssr / (n - 2)), n, bad,
+           min: Math.min(...rows.map(r => r.age)), max: Math.max(...rows.map(r => r.age)) };
+}
+
+function render() {
+  const ref = REFS[current];
+  $("refDesc").textContent = ref.desc;
+  $("localBox").hidden = current !== "local";
+  document.querySelectorAll("#refSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ref === current)));
+  const gR = parseFloat($("gcipl").value), gL = parseFloat($("gciplL").value);
+  const eyes = [gR, gL].filter(isFinite);
+  const g = eyes.length ? eyes.reduce((s, v) => s + v, 0) / eyes.length : NaN;
+  const ied = eyes.length === 2 ? Math.abs(gR - gL) : NaN;
+  const age = parseFloat($("age").value), female = $("sex").value === "F" ? 1 : 0;
+  const device = $("device").value;
+  const notes = [];
+  let model = ref;
+  if (current === "local") {
+    model = fitLocal($("localData").value);
+    if (model.error) { show(null); notes.push(["warn", model.error]); return writeNotes(notes); }
+    if (model.bad.length) notes.push(["warn", `Skipped line${model.bad.length > 1 ? "s" : ""} ${model.bad.join(", ")}: each line needs age, sex (F or M) and GCIPL.`]);
+    notes.push([model.n < 50 ? "warn" : "", model.n < 50
+      ? `Local norms from ${model.n} controls. With 10 controls a site's specificity averaged 93% but fell to 76% for the unluckiest 1 in 20 reference samples; about 50 controls were needed to keep that worst case near 90%.`
+      : `Local norms from ${model.n} controls, enough for specificity near 95% even for an unlucky reference sample.`]);
+  }
+  if (!isFinite(age) || !isFinite(g)) { show(null); notes.push(["warn", "Enter an age and a GCIPL thickness for at least one eye."]); return writeNotes(notes); }
+  const pred = model.a + model.age * age + model.female * female;
+  const z = (g - pred) / model.sd;
+  show({ z, pred, ied });
+  if (current !== "local" && device !== ref.device) {
+    notes.unshift(["warn", device === "other"
+      ? "This scan comes from a device or software version with no built-in reference. Absolute GCIPL differed by 6 to 13 µm between systems in the project's data, as large as the disease effect, so the score below is not valid. Use your site's own controls."
+      : `This scan was not measured on the system behind the ${ref.name} norms. Pick the matching reference, or build your site's own. Mismatched norms gave 64% instead of 95% specificity in the project's external validation.`]);
+    $("status").className = "status na"; $("status").textContent = "Reference does not match this scan";
+  }
+  const qcFail = [
+    [!$("qcQuality").checked, "A scan that fails quality criteria can shift GCIPL by several µm: poor signal, decentration and segmentation errors all change the measured thickness. Repeat the scan before reading the score."],
+    [!$("qcEye").checked, "Glaucoma, other optic neuropathies and macular disease thin or distort GCIPL themselves, so a low score or an inter-eye difference cannot be attributed to MS or another brain disease."],
+    [!$("qcRecent").checked, "GCIPL keeps thinning for months after optic neuritis, so a score from this period will change. Rescan once it has settled."]
+  ].filter(([f]) => f);
+  if (qcFail.length) {
+    qcFail.forEach(([, t]) => notes.unshift(["warn", t]));
+    if ($("status").className !== "status na") { $("status").className = "status na"; $("status").textContent = "Scan checks not met"; }
+  }
+  if (age < model.min || age > model.max) notes.push(["warn", `Age ${age} is outside the reference controls' range (${Math.round(model.min)}–${Math.round(model.max)}), so the expected value is an extrapolation.`]);
+  if (z < -1.645) notes.push(["", "Thinner than 95% of matched controls. In the project's MS data, flagged patients had longer disease (median 10.8 vs 3.0 years) and more disability (EDSS 3.5 vs 2.0) than patients the score missed, so a flag points to accumulated neuronal loss. It does not say which disease: the same thinning appears in MS, schizophrenia and other conditions, and diabetes thins this layer too."]);
+  else notes.push(["", "Within the range of matched controls. This does not rule out disease: at this cut-off the score found only 23% to 43% of patients with MS or schizophrenia, and it misses most people early in MS."]);
+  if (isFinite(ied) && ied >= 4) {
+    if (z >= -1.645 && $("status").className !== "status na") { $("status").className = "status flag"; $("status").textContent = "Inter-eye research flag"; }
+    notes.push(["", `The eyes differ by ${ied.toFixed(1)} µm, at or above 4 µm. This is a research flag for possible optic nerve injury, not an MS test: the 2024 McDonald criteria accept it as supporting evidence of optic nerve involvement only with rigorous scan quality control and no better explanation, such as glaucoma or an earlier eye injury, and OCT cannot say what caused the injury. In the project's retrospective MS data it flagged 20% of patients and none of 84 controls (so the true false-alarm rate could still be up to about 4%), and it was not more common in schizophrenia. A clinician decides what any flag means.`]);
+    if (device !== "spectralis") notes.push(["warn", "The 4 µm threshold was set on Heidelberg Spectralis. On other systems it is a guide, not a validated cut-off."]);
+  } else if (isFinite(ied)) notes.push(["", `The eyes differ by ${ied.toFixed(1)} µm, below the 4 µm McDonald inter-eye threshold.`]);
+  else notes.push(["", "Enter both eyes to check the inter-eye difference. In the project's MS data, adding that check raised sensitivity from 27% to 42% at the same specificity."]);
+  writeNotes(notes);
+}
+
+function show(r) {
+  if (!r) { ["zOut", "pOut", "predOut", "iedOut"].forEach(id => $(id).textContent = "–"); $("status").className = "status na"; $("status").textContent = "Not scored"; return; }
+  const pct = normCdf(r.z) * 100;
+  $("zOut").textContent = (r.z >= 0 ? "+" : "−") + Math.abs(r.z).toFixed(2);
+  $("pOut").innerHTML = (pct < 1 ? "&lt;1" : pct > 99 ? "&gt;99" : pct.toFixed(0)) + "<small>th</small>";
+  $("predOut").innerHTML = r.pred.toFixed(1) + "<small> µm</small>";
+  $("iedOut").innerHTML = isFinite(r.ied) ? r.ied.toFixed(1) + "<small> µm</small>" : "–";
+  const clamped = Math.max(-4, Math.min(4, r.z));
+  $("marker").style.left = ((clamped + 4) / 8 * 100) + "%";
+  $("marker").firstChild.textContent = r.z.toFixed(1);
+  const st = $("status");
+  if (r.z < -2.326) { st.className = "status flag"; st.textContent = "Below the 1st percentile"; }
+  else if (r.z < -1.645) { st.className = "status flag"; st.textContent = "Below the 5th percentile, flagged"; }
+  else { st.className = "status ok"; st.textContent = "Within normal limits"; }
+}
+
+function writeNotes(notes) {
+  $("notes").innerHTML = "";
+  notes.forEach(([cls, text]) => { const li = document.createElement("li"); if (cls) li.className = cls; li.textContent = text; $("notes").appendChild(li); });
+}
+
+Object.entries(REFS).forEach(([key, ref]) => {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.ref = key; b.textContent = ref.name;
+  b.addEventListener("click", () => {
+    current = key;
+    if (ref.device) $("device").value = ref.device;
+    render();
+  });
+  $("refSeg").appendChild(b);
+});
+$("localData").value = EXAMPLE_LOCAL;
+["age", "sex", "gcipl", "gciplL", "device", "localData", "qcQuality", "qcEye", "qcRecent"].forEach(id => $(id).addEventListener("input", render));
+$("marker").textContent = "z";
+render();
+</script>
